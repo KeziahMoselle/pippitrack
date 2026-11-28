@@ -4,6 +4,8 @@ import { getUpdateEmbed } from '../utils/getUpdateEmbed'
 import getUser from '../utils/getUser'
 import { osuApiV2 } from './osu'
 import supabase from './supabase'
+import { Score } from '../types/osu'
+import { getMilestones } from '../utils/getMilestones'
 
 type Type = 'first' | 'update' | 'no_change'
 
@@ -16,6 +18,10 @@ export interface UpdateSummary {
   rank: number
   differenceRank: number
   newTopPlaysCount: number
+  // Best top play set since the last update
+  bestNewPlay?: Score
+  // e.g. "reached 3,000pp", "entered the top 10,000"
+  milestones: string[]
 }
 
 interface Update {
@@ -134,7 +140,12 @@ export async function update ({
         return
       }
 
-      // getUpdateEmbed() splices newTopPlays, so count them before
+      // getUpdateEmbed() splices newTopPlays, so read them before
+      const bestNewPlay: Score | undefined = newTopPlays.reduce(
+        (best, play) => (!best || play.pp > best.pp ? play : best),
+        undefined
+      )
+
       const summary: UpdateSummary = {
         osuId: user.id.toString(),
         username: user.username,
@@ -143,7 +154,14 @@ export async function update ({
         differencePp,
         rank: user.statistics.global_rank,
         differenceRank,
-        newTopPlaysCount: newTopPlays.length
+        newTopPlaysCount: newTopPlays.length,
+        bestNewPlay,
+        milestones: getMilestones({
+          previousPp: previousData.total_pp,
+          pp: user.statistics.pp,
+          previousRank: previousData.rank,
+          rank: user.statistics.global_rank
+        })
       }
 
       const { embed, hasChanges } = getUpdateEmbed({
@@ -178,7 +196,8 @@ export async function update ({
         differencePp: 0,
         rank: user.statistics.global_rank,
         differenceRank: 0,
-        newTopPlaysCount: 0
+        newTopPlaysCount: 0,
+        milestones: []
       }
 
       const { embed } = getUpdateEmbed({

@@ -13,6 +13,7 @@ import Score from './Score'
 import Gifted from './Gifted'
 import MpStat from './MpStat'
 import Stacked from './Stacked'
+import Color from './Color'
 
 export {
   Track,
@@ -29,5 +30,6 @@ export {
   Score,
   Gifted,
   MpStat,
-  Stacked
+  Stacked,
+  Color
 }

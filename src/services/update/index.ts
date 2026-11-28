@@ -10,6 +10,7 @@ import { Client, MessageEmbed, TextChannel } from 'discord.js'
 import { TrackedPlayer } from '../../types'
 import { update, UpdateSummary } from '../../libs/update'
 import { getRecapEmbeds } from '../../utils/getRecapEmbeds'
+import { getTwitchButtonRow } from '../../utils/scoreFormat'
 
 const EVERY_WEEK = '0 0 0 * * 6'
 const FIVE_SECONDS = 5 * 1000
@@ -94,6 +95,11 @@ async function updatePlayer (player: TrackedPlayer) {
     selectedMode: player.osu_mode
   })
 
+  // Shown when the channel gets individual embeds (the recap lists them itself)
+  if (summary?.milestones.length > 0) {
+    embed.addField('🏆 Milestone', `${summary.username} ${summary.milestones.join(' and ')}`)
+  }
+
   return {
     player,
     embed,
@@ -143,8 +149,12 @@ async function sendUpdates (updates: Update[]) {
       } else {
         const embeds = getRecapEmbeds(withChanges, noChangeCount)
 
-        for (const embed of embeds) {
-          await channel.send({ embeds: [embed] })
+        for (let index = 0; index < embeds.length; index++) {
+          const isLast = index === embeds.length - 1
+          await channel.send({
+            embeds: [embeds[index]],
+            components: isLast ? [getTwitchButtonRow()] : []
+          })
         }
         console.info(`Recap of ${withChanges.length} players in #${channel.name}`)
       }
