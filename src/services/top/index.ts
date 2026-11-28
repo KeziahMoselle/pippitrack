@@ -1,11 +1,23 @@
 import { CronJob } from "cron";
 import getTrackedPlayers from "../../utils/getTrackedPlayers";
-import { Client } from "discord.js";
+import { Client, MessageActionRow, MessageButton, MessageEmbed } from "discord.js";
 import getNewTopPlays from "./getNewTopPlays";
 import updatePlayerState from "./updatePlayerState";
 import wait from "../../utils/wait";
 import getEmbed from "./getEmbed";
 import { osuApiV2 } from "../../libs/osu";
+import { Score } from "../../types/osu";
+import { getScoreUrl } from "../../utils/scoreFormat";
+
+// Discord allows up to 10 embeds in a single message
+const MAX_EMBEDS_PER_MESSAGE = 10;
+
+function getScoreButtons(play: Score): MessageActionRow {
+  return new MessageActionRow().addComponents(
+    new MessageButton().setStyle("LINK").setLabel("Score").setURL(getScoreUrl(play)),
+    new MessageButton().setStyle("LINK").setLabel("Beatmap").setURL(play.beatmap.url)
+  );
+}
 
 const EVERY_5_MINUTES = "*/5 * * * *";
 
@@ -50,24 +62,33 @@ export default function update(client: Client): CronJob {
           continue;
         }
 
-        // If there is new plays send them to the channel
+        // Build the embeds once, then send them grouped in as few messages
+        // as possible (a player farming several top plays won't spam the channel)
+        const embeds: MessageEmbed[] = [];
         for (const play of newPlays) {
-          const embed = await getEmbed({ play, player });
+          embeds.push(await getEmbed({ play, player }));
+        }
 
-          // Send the embed for each tracked channel linked to this player
+        for (let i = 0; i < embeds.length; i += MAX_EMBEDS_PER_MESSAGE) {
+          const chunk = embeds.slice(i, i + MAX_EMBEDS_PER_MESSAGE);
+          // Link buttons only make sense when the message has a single score
+          const components =
+            embeds.length === 1 ? [getScoreButtons(newPlays[0])] : [];
+
+          // Send the embeds for each tracked channel linked to this player
           for (const channel of player.trackChannels) {
             channel
-              .send({ embeds: [embed] })
+              .send({ embeds: chunk, components })
               .catch((err) => console.error(err));
 
             console.log(
-              `Sent new top play from ${player.osu_username} to #${channel.name}`
+              `Sent ${chunk.length} new top play(s) from ${player.osu_username} to #${channel.name}`
             );
-
-            // Update the state of the player because we just checked its profile
-            updatePlayerState(player);
           }
         }
+
+        // Update the state of the player because we just checked its profile
+        updatePlayerState(player);
 
         await wait(2000);
       }

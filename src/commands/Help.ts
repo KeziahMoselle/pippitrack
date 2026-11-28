@@ -1,6 +1,7 @@
 import { SlashCommandBuilder } from '@discordjs/builders'
 import { CommandInteraction, MessageEmbed } from 'discord.js'
 import { BaseDiscordCommand } from '../types'
+import { twitchExtensionUrl } from '../config'
 
 export default class Help implements BaseDiscordCommand {
   data = new SlashCommandBuilder()
@@ -21,6 +22,11 @@ export default class Help implements BaseDiscordCommand {
       .addField(
         'Source Code',
         '[GitHub repository](https://github.com/KeziahMoselle/pippi-track)',
+        true
+      )
+      .addField(
+        'Twitch extension',
+        `[osu!scores](${twitchExtensionUrl}): show your top plays below your stream`,
         true
       )
       .setColor(5814783)

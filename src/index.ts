@@ -14,6 +14,7 @@ import update from './services/update'
 import top from './services/top'
 import beatmaps from './services/beatmaps'
 import news from './services/news'
+import dailyRecap from './services/dailyRecap'
 
 // Subscribers
 import trackedUsers from './subscribers/trackedUsers'
@@ -44,6 +45,8 @@ const ENABLE_WEEKLY_UPDATE = process.env.ENABLE_WEEKLY_UPDATE === 'true'
 const ENABLE_ORDR_TRACKING = process.env.ENABLE_ORDR_TRACKING === 'true'
 const ENABLE_BEATMAPS_TRACKING = process.env.ENABLE_BEATMAPS_TRACKING === 'true'
 const ENABLE_NEWS_TRACKING = process.env.ENABLE_NEWS_TRACKING === 'true'
+// Daily recap of the top plays, on by default with top plays tracking
+const ENABLE_DAILY_RECAP = ENABLE_TOP_TRACKING && process.env.ENABLE_DAILY_RECAP !== 'false'
 
 api.start()
 
@@ -66,6 +69,10 @@ bot.onReady = async (client: Client) => {
   if (ENABLE_TOP_TRACKING) {
     console.log('SERVICE: Started top tracking')
     top(client).start()
+  }
+  if (ENABLE_DAILY_RECAP) {
+    console.log('SERVICE: Started daily top plays recap')
+    dailyRecap(client).start()
   }
   if (ENABLE_WEEKLY_UPDATE) {
     console.log('SERVICE: Started weekly update')

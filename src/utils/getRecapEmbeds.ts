@@ -1,6 +1,12 @@
 import { MessageEmbed, Util } from 'discord.js'
 import { UpdateSummary } from '../libs/update'
 import getEmoji from './getEmoji'
+import {
+  formatNumber,
+  getModsText,
+  getSafeTitle,
+  getScoreUrl
+} from './scoreFormat'
 
 // Discord allows 4096 characters in an embed description
 const MAX_DESCRIPTION_LENGTH = 4000
@@ -9,12 +15,6 @@ const GREEN = 6867286
 interface RecapUpdate {
   type: 'first' | 'no_change' | 'update'
   summary: UpdateSummary
-}
-
-function formatNumber (value: number): string {
-  return Math.round(value)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 }
 
 function getPlayerName (summary: UpdateSummary, showMode: boolean): string {
@@ -77,6 +77,36 @@ export function getRecapEmbeds (
 
   const lines: string[] = []
 
+  // Top play of the week: best new top play among all the players
+  const topPlayOfTheWeek = allUpdated
+    .filter((summary) => summary.bestNewPlay)
+    .sort((a, b) => b.bestNewPlay.pp - a.bestNewPlay.pp)[0]
+
+  if (topPlayOfTheWeek) {
+    const play = topPlayOfTheWeek.bestNewPlay
+    const mods = play.mods.length > 0 ? ` **${getModsText(play.mods)}**` : ''
+    lines.push('⭐ **Top play of the week**')
+    lines.push(
+      `${getPlayerName(topPlayOfTheWeek, showMode)} · **${Math.round(play.pp)}pp** on ` +
+      `[${getSafeTitle(play.beatmapset.title)}](${getScoreUrl(play)}) \`[${play.beatmap.version}]\`${mods} ` +
+      `${getEmoji(play.rank)} ${(play.accuracy * 100).toFixed(2)}%`
+    )
+    lines.push('')
+  }
+
+  // Milestones: pp thousands crossed, rank tiers entered
+  const withMilestones = allUpdated.filter(
+    (summary) => summary.milestones?.length > 0
+  )
+
+  if (withMilestones.length > 0) {
+    lines.push('🏆 **Milestones**')
+    for (const summary of withMilestones) {
+      lines.push(`${getPlayerName(summary, showMode)} ${summary.milestones.join(' and ')}`)
+    }
+    lines.push('')
+  }
+
   if (updated.length > 0) {
     lines.push('**Changes since last update**')
     for (const summary of updated) {
@@ -85,7 +115,7 @@ export function getRecapEmbeds (
   }
 
   if (firstUpdates.length > 0) {
-    if (lines.length > 0) lines.push('')
+    if (lines.length > 0 && lines[lines.length - 1] !== '') lines.push('')
     lines.push('**Newly tracked**')
     for (const summary of firstUpdates) {
       lines.push(`${getPlayerName(summary, showMode)} · ${formatNumber(summary.pp)}pp`)

@@ -1,8 +1,15 @@
-import { MessageEmbed } from 'discord.js'
+import { MessageEmbed, Util } from 'discord.js'
 import getEmoji from '../../utils/getEmoji'
 import { osuApiV2 } from '../../libs/osu'
 import { Score } from '../../types/osu'
 import { TrackedPlayer } from '../../types'
+import {
+  getModeLabel,
+  getModsText,
+  getRankColor,
+  getSafeTitle,
+  getScoreUrl
+} from '../../utils/scoreFormat'
 
 export default async function getEmbed ({
   play,
@@ -15,26 +22,37 @@ export default async function getEmbed ({
     id: play.beatmap.id
   })
 
-  let modsRow = '**NM**'
-  if (play.mods.length > 0) {
-    modsRow = `**${play.mods.length > 0 ? '+' : ''}${play.mods.join('')}**`
-  }
+  const isPersonalBest = play.personalBestIndex === 1
+  const username = player.osu_username || play.user?.username
+
+  const authorName = isPersonalBest
+    ? `👑 New personal best for ${username}!`
+    : `New top play #${play.personalBestIndex} for ${username}`
+
+  const title = `${getSafeTitle(play.beatmapset.title)} [${play.beatmap.version}]`
+
+  const { count_300, count_100, count_50, count_miss } = play.statistics
+
+  const description =
+    `${getEmoji(play.rank)} **${Math.round(play.pp)}pp** · ` +
+    `${(play.accuracy * 100).toFixed(2)}% · ` +
+    `**${getModsText(play.mods)}** · ${play.beatmap.difficulty_rating}★\n` +
+    `x${play.max_combo}/${max_combo} · ${count_300}/${count_100}/${count_50}/${count_miss}` +
+    `${play.perfect ? ' · **FC**' : ''}\n` +
+    `by ${Util.escapeMarkdown(play.beatmapset.artist)}`
 
   const embed = new MessageEmbed()
+    .setColor(getRankColor(play.rank))
     .setAuthor({
-      name: `New #${play.personalBestIndex} for ${player.osu_username} in ${play.mode}!`,
-      iconURL: play.user.avatar_url
+      name: authorName,
+      iconURL: play.user?.avatar_url,
+      url: `https://osu.ppy.sh/users/${player.osu_id}`
     })
-    .setThumbnail(play.beatmapset.covers.list)
-    .setDescription(
-      `**[${play.beatmapset.title}](${play.beatmap.url})** \`[${play.beatmap.version}]\`\n` +
-        `${getEmoji(play.rank)} (${play.beatmap.difficulty_rating} ★)` +
-        ` ${modsRow}\n` +
-        `ᐅ x${play.max_combo}/${max_combo} ᐅ [${play.statistics.count_300}/${play.statistics.count_100}/${play.statistics.count_50}/${play.statistics.count_miss}]`
-    )
-    .addField('PP', `${Math.round(play.pp)}pp`, true)
-    .addField('Accuracy', `${(play.accuracy * 100).toFixed(2)}%`, true)
-    .setFooter({ text: 'Score set' })
+    .setTitle(title.slice(0, 256))
+    .setURL(getScoreUrl(play))
+    .setDescription(description)
+    .setImage(play.beatmapset.covers.cover)
+    .setFooter({ text: getModeLabel(play.mode) })
     .setTimestamp(new Date(play.created_at))
 
   return embed
