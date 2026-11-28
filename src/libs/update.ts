@@ -7,10 +7,22 @@ import supabase from './supabase'
 
 type Type = 'first' | 'update' | 'no_change'
 
+export interface UpdateSummary {
+  osuId: string
+  username: string
+  mode: string
+  pp: number
+  differencePp: number
+  rank: number
+  differenceRank: number
+  newTopPlaysCount: number
+}
+
 interface Update {
   embed: MessageEmbed
   type: Type
   previousData: UpdateRecordRow
+  summary: UpdateSummary
 }
 
 export async function update ({
@@ -122,6 +134,18 @@ export async function update ({
         return
       }
 
+      // getUpdateEmbed() splices newTopPlays, so count them before
+      const summary: UpdateSummary = {
+        osuId: user.id.toString(),
+        username: user.username,
+        mode,
+        pp: user.statistics.pp,
+        differencePp,
+        rank: user.statistics.global_rank,
+        differenceRank,
+        newTopPlaysCount: newTopPlays.length
+      }
+
       const { embed, hasChanges } = getUpdateEmbed({
         user,
         newTopPlays,
@@ -137,13 +161,25 @@ export async function update ({
       return {
         embed,
         type: !hasChanges ? 'no_change' : 'update',
-        previousData
+        previousData,
+        summary
       }
     }
 
     // First update, save everything
     if (!previousData) {
       const level = Number(`${user.statistics.level.current}.${user.statistics.level.progress}`)
+
+      const summary: UpdateSummary = {
+        osuId: user.id.toString(),
+        username: user.username,
+        mode,
+        pp: user.statistics.pp,
+        differencePp: 0,
+        rank: user.statistics.global_rank,
+        differenceRank: 0,
+        newTopPlaysCount: 0
+      }
 
       const { embed } = getUpdateEmbed({
         user,
@@ -190,7 +226,8 @@ export async function update ({
       return {
         embed,
         type: 'first',
-        previousData
+        previousData,
+        summary
       }
     }
   } catch (error) {
