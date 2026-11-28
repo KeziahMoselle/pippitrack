@@ -10,6 +10,7 @@ import {
   getSafeTitle,
   getScoreUrl
 } from '../../utils/scoreFormat'
+import { getPlayerColor } from '../../utils/playerColor'
 
 export default async function getEmbed ({
   play,
@@ -18,9 +19,11 @@ export default async function getEmbed ({
   play: Score
   player: TrackedPlayer
 }): Promise<MessageEmbed> {
-  const { max_combo } = await osuApiV2.getBeatmap({
-    id: play.beatmap.id
-  })
+  const [{ max_combo }, playerColor] = await Promise.all([
+    osuApiV2.getBeatmap({ id: play.beatmap.id }),
+    // Color chosen by the player with /color, rank color otherwise
+    getPlayerColor(player.osu_id)
+  ])
 
   const isPersonalBest = play.personalBestIndex === 1
   const username = player.osu_username || play.user?.username
@@ -42,7 +45,7 @@ export default async function getEmbed ({
     `by ${Util.escapeMarkdown(play.beatmapset.artist)}`
 
   const embed = new MessageEmbed()
-    .setColor(getRankColor(play.rank))
+    .setColor(playerColor ?? getRankColor(play.rank))
     .setAuthor({
       name: authorName,
       iconURL: play.user?.avatar_url,

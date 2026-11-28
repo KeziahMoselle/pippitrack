@@ -34,7 +34,8 @@ import {
   Untrack,
   Tracklist,
   MpStat,
-  Stacked
+  Stacked,
+  Color
 } from './commands'
 import supabase from './libs/supabase'
 import getTrackedPlayers from './utils/getTrackedPlayers'
@@ -108,6 +109,7 @@ bot
   .addCommand(new Configure())
   .addCommand(new MpStat())
   .addCommand(new Stacked())
+  .addCommand(new Color())
   .run()
 
 // Run subscribers

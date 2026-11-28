@@ -4,6 +4,8 @@ export interface UsersRow {
   discord_id: string
   osu_id: string
   mode: 'osu' | 'fruits' | 'taiko' | 'mania'
+  // Hex color chosen with /color, e.g. "#ff66aa"
+  embed_color?: string | null
 }
 
 export interface UsersStateRow {
