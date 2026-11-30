@@ -42,8 +42,11 @@ export default class Bot {
   onInteractionCreate = async (interaction: Interaction): Promise<void> => {
     if (interaction.isSelectMenu()) {
       const messageInteraction = interaction.message.interaction as MessageInteraction
-      const command = this.commands.get(messageInteraction.commandName)
-      command.handleSelect(interaction)
+      // Fallback on the select menu id prefix (e.g. "customize-style") when the
+      // message is not cached (ephemeral replies, DMs)
+      const commandName = messageInteraction?.commandName ?? interaction.customId.split('-')[0]
+      const command = this.commands.get(commandName)
+      command?.handleSelect?.(interaction)
     }
 
     if (!interaction.isCommand()) return

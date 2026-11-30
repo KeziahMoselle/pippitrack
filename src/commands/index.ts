@@ -14,6 +14,7 @@ import Gifted from './Gifted'
 import MpStat from './MpStat'
 import Stacked from './Stacked'
 import Color from './Color'
+import Customize from './Customize'
 
 export {
   Track,
@@ -31,5 +32,6 @@ export {
   Gifted,
   MpStat,
   Stacked,
-  Color
+  Color,
+  Customize
 }
