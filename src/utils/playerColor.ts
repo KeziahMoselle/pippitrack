@@ -1,5 +1,6 @@
-import supabase from '../libs/supabase'
-import { UsersRow } from '../types/db'
+import getBannerColor from './bannerColor'
+import { getRankColor } from './scoreFormat'
+import { Score } from '../types/osu'
 
 /**
  * "#FF66AA", "ff66aa" or "#f6a" -> "#ff66aa", anything else -> null
@@ -19,23 +20,15 @@ export function parseHexColor (input: string): string | null {
 }
 
 /**
- * Color chosen by the player with /color, or null to keep the rank color.
- * Never throws: if anything goes wrong the embed simply keeps the rank color.
+ * Side color of a top play embed:
+ * "auto" -> dominant color of the map banner, "#hex" -> that color, else -> rank color
  */
-export async function getPlayerColor (osuId: string): Promise<number | null> {
-  try {
-    const { data, error } = await supabase
-      .from<UsersRow>('users')
-      .select('embed_color')
-      .eq('osu_id', osuId)
-      .not('embed_color', 'is', null)
-      .limit(1)
-
-    if (error || !data?.[0]?.embed_color) return null
-
-    const color = parseHexColor(data[0].embed_color)
-    return color ? parseInt(color.slice(1), 16) : null
-  } catch {
-    return null
+export async function resolveEmbedColor (color: string | null, play: Score): Promise<number> {
+  if (color === 'auto') {
+    return (await getBannerColor(play.beatmapset.covers.list)) ?? getRankColor(play.rank)
   }
+
+  const hex = color ? parseHexColor(color) : null
+
+  return hex ? parseInt(hex.slice(1), 16) : getRankColor(play.rank)
 }

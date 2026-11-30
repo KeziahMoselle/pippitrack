@@ -10,6 +10,8 @@ export interface TrackedPlayer {
   trackChannels?: TextChannel[]
   updatesChannels?: TextChannel[]
   replayChannels?: TextChannel[]
+  // Channels for new personal bests (#1), see /configure
+  pbChannels?: TextChannel[]
 }
 
 export interface TrackedPlayers {

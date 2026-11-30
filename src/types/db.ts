@@ -1,11 +1,14 @@
 import { Score } from './osu'
+import { EmbedSettings } from '../utils/embedSettings'
 
 export interface UsersRow {
   discord_id: string
   osu_id: string
   mode: 'osu' | 'fruits' | 'taiko' | 'mania'
-  // Hex color chosen with /color, e.g. "#ff66aa"
+  // Hex color chosen with /color, e.g. "#ff66aa", or "auto" (banner color)
   embed_color?: string | null
+  // Infos / style / phrase / badge chosen with /customize
+  embed_settings?: EmbedSettings | null
 }
 
 export interface UsersStateRow {
@@ -33,6 +36,10 @@ export interface GuildRow {
   beatmaps_channel: string
   news_channel: string
   prefix: string
+  // Channel for new personal bests (#1 top play)
+  pb_channel?: string | null
+  // Hour of the daily recap (Europe/Paris), -1 = off, null = midnight
+  daily_recap_hour?: number | null
 }
 
 export type GuildColumns =
@@ -44,6 +51,8 @@ export type GuildColumns =
   | 'beatmaps_channel'
   | 'prefix'
   | 'news_channel'
+  | 'pb_channel'
+  | 'daily_recap_hour'
 
 export interface RanksObject {
   SSH: number

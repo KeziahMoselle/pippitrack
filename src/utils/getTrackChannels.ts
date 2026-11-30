@@ -47,11 +47,17 @@ async function getTrackChannels (guildId: string, client: Client) {
     guild.beatmaps_channel
   ) as TextChannel
 
+  // Get the channel for new personal bests (optional column)
+  const pbChannel: TextChannel = guild.pb_channel
+    ? discordGuild.channels.cache.get(guild.pb_channel) as TextChannel
+    : undefined
+
   return {
     trackChannel,
     updatesChannel,
     replayChannel,
-    beatmapsChannel
+    beatmapsChannel,
+    pbChannel
   }
 }
 
