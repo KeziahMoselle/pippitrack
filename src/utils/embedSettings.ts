@@ -73,7 +73,7 @@ export function normalizeSettings (raw?: EmbedSettings | null): FullEmbedSetting
 
 // One emoji (with its skin tone / ZWJ parts). Custom Discord emojis are not
 // rendered in the embed author line, so only standard emojis are accepted.
-const EMOJI_REGEX = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|‍|️|⃣)+$/u
+const EMOJI_REGEX = /^(?=.*(?:\p{Extended_Pictographic}|\p{Regional_Indicator}))(?:\p{Extended_Pictographic}|\p{Emoji_Component})+$/u
 
 export function parseBadge (input: string): string | null {
   const badge = input.trim()
