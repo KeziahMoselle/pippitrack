@@ -54,11 +54,12 @@ export default async function getTrackedPlayers (
         ...player,
         trackChannels: [],
         updatesChannels: [],
-        replayChannels: []
+        replayChannels: [],
+        pbChannels: []
       }
     }
 
-    const { trackChannel, replayChannel, updatesChannel } =
+    const { trackChannel, replayChannel, updatesChannel, pbChannel } =
       await getTrackChannels(player.guild_id, client)
 
     if (trackChannel) {
@@ -71,6 +72,11 @@ export default async function getTrackedPlayers (
 
     if (replayChannel) {
       uniqueTrackedPlayers[player.osu_id].replayChannels.push(replayChannel)
+    }
+
+    // New personal bests also go to this channel, only for tracked servers
+    if (pbChannel && trackChannel) {
+      uniqueTrackedPlayers[player.osu_id].pbChannels.push(pbChannel)
     }
   }
 

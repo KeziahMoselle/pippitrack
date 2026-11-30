@@ -87,6 +87,25 @@ export default function update(client: Client): CronJob {
           }
         }
 
+        // New personal bests (#1) are also highlighted in the servers' PB channel
+        const personalBestIndex = newPlays.findIndex(
+          (play) => play.personalBestIndex === 1
+        );
+
+        if (personalBestIndex !== -1) {
+          for (const channel of player.pbChannels ?? []) {
+            // Already sent there if it's also the top plays channel
+            if (player.trackChannels.some((c) => c.id === channel.id)) continue;
+
+            channel
+              .send({
+                embeds: [embeds[personalBestIndex]],
+                components: [getScoreButtons(newPlays[personalBestIndex])],
+              })
+              .catch((err) => console.error(err));
+          }
+        }
+
         // Update the state of the player because we just checked its profile
         updatePlayerState(player);
 
